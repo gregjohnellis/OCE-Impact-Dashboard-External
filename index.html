@@ -255,12 +255,12 @@ a{color:var(--leaf-deep)}
 .selectwrap::after{content:"";position:absolute;right:16px;top:50%;width:9px;height:9px;
   border-right:2px solid var(--leaf-deep);border-bottom:2px solid var(--leaf-deep);
   transform:translateY(-70%) rotate(45deg);pointer-events:none}
-select#school{
+select#school,select#district{
   width:100%;appearance:none;font-family:"Lora",Georgia,"Times New Roman",serif;font-size:16px;font-weight:500;
   color:var(--ink);background:var(--card);border:1.5px solid var(--line);border-radius:12px;
   padding:12px 40px 12px 15px;cursor:pointer;box-shadow:var(--shadow);
 }
-select#school:focus-visible{outline:2px solid var(--leaf);outline-offset:1px;border-color:var(--leaf)}
+select#school:focus-visible,select#district:focus-visible{outline:2px solid var(--leaf);outline-offset:1px;border-color:var(--leaf)}
 
 .profile{
   margin-top:20px;background:var(--card);border:1px solid var(--line);border-radius:18px;
@@ -427,6 +427,28 @@ select#school:focus-visible{outline:2px solid var(--leaf);outline-offset:1px;bor
   font-family:"Lora",Georgia,"Times New Roman",serif;font-size:11.5px;letter-spacing:.14em;
   text-transform:uppercase;color:var(--soil)}
 
+/* ---------- volunteer hours + district pages ----------
+   Built from the pieces above (cards, mini-stats, ruled scales, the school
+   profile), so a district reads as the same almanac as a single school. */
+.mini.six{grid-template-columns:repeat(6,1fr)}
+.eyebrow a{color:inherit;text-decoration:none;border-bottom:1px solid var(--leaf-soft);transition:border-color .15s}
+.eyebrow a:hover,.eyebrow a:focus-visible{border-color:var(--leaf-deep)}
+.vbars{display:grid;grid-template-columns:repeat(2,1fr);gap:14px 26px}
+.vbar .scale,.dschool .scale{height:14px}
+.vbar .scale-marks{margin:0 0 6px;font-size:11.5px;letter-spacing:.03em}
+.vbar .scale-marks b{font-weight:600;color:var(--ink)}
+.vbar a,.dschool-top a{color:var(--ink);text-decoration:none;border-bottom:1px solid transparent;transition:border-color .15s}
+.vbar a:hover,.vbar a:focus-visible,.dschool-top a:hover,.dschool-top a:focus-visible{border-color:var(--leaf-deep)}
+.dschools{display:grid;grid-template-columns:repeat(2,1fr);gap:18px 26px}
+.dschool-top{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:7px}
+.dschool-top a{font-weight:600;font-size:15px}
+.dschool-top span{font-size:11.5px;color:var(--muted);white-space:nowrap}
+.dschool-sub{margin-top:6px;font-size:11.5px;color:var(--muted)}
+@media(max-width:760px){
+  .mini.six .cell:last-child{grid-column:auto}
+  .vbars,.dschools{grid-template-columns:1fr}
+}
+
 /* ---------- footer credit ---------- */
 .credit{margin-top:16px;text-align:center;font-family:"Lora",Georgia,"Times New Roman",serif;font-size:11px;letter-spacing:.08em;color:var(--muted)}
 </style>
@@ -470,6 +492,9 @@ select#school:focus-visible{outline:2px solid var(--leaf);outline-offset:1px;bor
     <button class="tab" type="button" role="tab" id="tabSchools"
             aria-controls="panelSchools" aria-selected="false" tabindex="-1">
       <span class="tdot" aria-hidden="true"></span>School by school</button>
+    <button class="tab" type="button" role="tab" id="tabDistricts"
+            aria-controls="panelDistricts" aria-selected="false" tabindex="-1">
+      <span class="tdot" aria-hidden="true"></span>District by district</button>
   </div>
 
   <!-- org goals -->
@@ -497,6 +522,14 @@ select#school:focus-visible{outline:2px solid var(--leaf);outline-offset:1px;bor
         <span class="stamp">Out in the community</span>
       </div>
       <div class="goals three" id="events"><!-- community goal cards injected --></div>
+    </div>
+
+    <div id="volBlock" hidden>
+      <div class="ev-head">
+        <span class="dot"></span>
+        <span class="stamp">Volunteers in the garden</span>
+      </div>
+      <div class="goals" id="vol"><!-- volunteer hours card injected --></div>
     </div>
   </section>
 
@@ -540,6 +573,49 @@ select#school:focus-visible{outline:2px solid var(--leaf);outline-offset:1px;bor
         <div class="badge-grid" id="badges"></div>
       </div>
       <div class="donate" id="profDonate"></div>
+    </div>
+  </section>
+
+  <!-- district explorer -->
+  <section class="section" id="panelDistricts" role="tabpanel" aria-labelledby="tabDistricts" tabindex="-1" hidden>
+    <div class="section-head">
+      <div>
+        <div class="eyebrow">Explore a district</div>
+        <h2 id="districtH">School districts, one by one</h2>
+        <p>Pick a district to see how its school gardens are growing together, and where each school stands on its lesson goal.</p>
+      </div>
+    </div>
+    <div class="rule"></div>
+    <div class="explorer-head">
+      <div class="selectwrap">
+        <label class="stamp" for="district" style="display:block;margin-bottom:7px">Choose a district</label>
+        <select id="district" aria-label="Choose a district"></select>
+      </div>
+      <div class="explorer-actions">
+        <div class="sharewrap">
+          <button class="pdfbtn" id="shareBtnDistrict" type="button"
+                  aria-haspopup="true" aria-expanded="false">↗ Share this district</button>
+          <div class="sharemenu" id="shareMenuDistrict" hidden aria-label="Share this district"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="profile" id="dprofile" aria-live="polite">
+      <div class="profile-top">
+        <div class="gauge" id="dgauge"></div>
+        <div class="prof-id">
+          <div class="eyebrow" id="dprofEyebrow">&nbsp;</div>
+          <h3 id="dprofName">—</h3>
+          <div class="prog"><span class="prog-tag" id="dprofTag">District</span></div>
+          <p class="progdesc" id="dprofDesc"></p>
+        </div>
+      </div>
+      <div class="mini" id="dmini"></div>
+      <div class="badges">
+        <h4>Schools in this district</h4>
+        <div class="dschools" id="dschools"></div>
+      </div>
+      <div class="donate" id="dprofDonate"></div>
     </div>
   </section>
 
@@ -2886,6 +2962,9 @@ const CONFIG = {
   // "Publish to the web" document id + tab gids (File → Share → Publish to web).
   pubId: "2PACX-1vSo6jpoX_W43w4LmFTciKLvsiXKYow0V384bO30utQJdn3pNAbM5bqCpL108XUQf8ygU25Xu5TEX6K-",
   metricsGid: "505729881", // "Metrics" tab (totals + per-school table)
+  // "Volunteer Hours" tab: an IMPORTRANGE of "Volunteer Time Tracking Summary"
+  // in the 2026/2027 Volunteer Info sheet. Leave "" to hide volunteer hours.
+  volunteerGid: "904423620",
   // Garden quotes/moments are read from the FIRST published tab (column N).
 
   // Fallback org goals (the sheet's Totals row is the real source).
@@ -2897,6 +2976,9 @@ const CONFIG = {
 
   // Where every "Donate" link points (school pages + the newsletter block).
   donateURL: "https://www.onecoolearth.org/donate",
+
+  // "Learn more" link on the volunteer hours card.
+  volunteerURL: "https://www.onecoolearth.org/volunteer-resources-706509.html",
 
   // Targets for the three community gatherings. Leave a value null and the
   // dashboard works it out from the roster, following the program promises
@@ -3117,10 +3199,52 @@ function parseMoments(grid){
   return out;
 }
 
+/* ---------- parse the Volunteer Hours tab ----------------------------
+   Mirrors "Volunteer Time Tracking Summary" in the Volunteer Info sheet:
+   a "Total volunteer hours" row, then a School table (District · School ·
+   Form text contains · Volunteer Hours · · Volunteers), a blank row, then a
+   District table under the same columns. Returns null if the layout isn't
+   found, which simply hides volunteer hours on the page.
+   --------------------------------------------------------------------- */
+const normName = v => String(v==null?"":v).toLowerCase().replace(/[^a-z0-9]+/g,"");
+function parseVolunteers(grid){
+  const lc=v=>String(v==null?"":v).trim().toLowerCase();
+  const cell=(row,c)=>(c>=0 && row && c<row.length) ? row[c] : null;
+  const blank=row=>!row || row.every(v=>String(v==null?"":v).trim()==="");
+  const hIdx=grid.findIndex(row=>row && row.some(v=>lc(v)==="school") && row.some(v=>/hours/.test(lc(v))));
+  if(hIdx<0) return null;
+  const H=grid[hIdx].map(lc);
+  const sCol=H.indexOf("school"), hCol=H.findIndex(x=>/hours/.test(x)), vCol=H.findIndex(x=>/^volunteers?$/.test(x));
+  const out={ total:null, volunteers:null, schools:{}, districts:{} };
+  const tRow=grid.find(row=>row && /^total volunteer hours/.test(lc(row[0])));
+  if(tRow){ out.total=toNum(cell(tRow,hCol)); out.volunteers=vCol>=0 ? toNum(cell(tRow,vCol)) : null; }
+  let r=hIdx+1;
+  for(; r<grid.length && !blank(grid[r]); r++){
+    const name=String(cell(grid[r],sCol)||"").trim(); if(!name) continue;
+    out.schools[normName(name)]={ hours:toNum(cell(grid[r],hCol))||0, volunteers:vCol>=0 ? (toNum(cell(grid[r],vCol))||0) : null };
+  }
+  for(; r<grid.length; r++){
+    const row=grid[r];
+    if(row && lc(row[0])==="district" && row.some(v=>/hours/.test(lc(v)))){
+      for(r=r+1; r<grid.length && !blank(grid[r]); r++){
+        const name=String(cell(grid[r],0)||"").trim(); if(!name) continue;
+        out.districts[normName(name)]={ hours:toNum(cell(grid[r],hCol))||0, volunteers:vCol>=0 ? (toNum(cell(grid[r],vCol))||0) : null };
+      }
+      break;
+    }
+  }
+  if(out.total==null) out.total=Object.values(out.schools).reduce((a,v)=>a+v.hours,0);
+  return out;
+}
+
 /* ---------- live fetch (falls back silently to snapshot) ---------- */
 async function loadLive(){
-  // Metrics are required. Moments are best-effort — a missing/unpublished
-  // moments tab must never block the live impact numbers.
+  // Metrics are required. Moments and volunteer hours are best-effort — a
+  // missing/unpublished tab must never block the live impact numbers.
+  const volP = CONFIG.volunteerGid
+    ? fetch(pubCSV(CONFIG.volunteerGid)).then(r=>r.ok?r.text():null)
+        .then(t=>t?parseVolunteers(parseCSV(t)):null).catch(()=>null)
+    : Promise.resolve(null);
   const mRes=await fetch(pubCSV(CONFIG.metricsGid));
   if(!mRes.ok) throw new Error("metrics fetch failed");
   const mGrid=parseCSV(await mRes.text());
@@ -3133,7 +3257,43 @@ async function loadLive(){
     if(rRes.ok) moments=parseMoments(parseCSV(await rRes.text()));
   }catch(e){ /* leave moments empty; season message will show */ }
   const goals={}; for(const k of METRIC_KEYS) goals[k] = metrics.goals[k]!=null ? metrics.goals[k] : CONFIG.goals[k];
-  return { totals:metrics.totals, goals, schools:metrics.schools, moments, events };
+  const vol=await volP;
+  return { totals:metrics.totals, goals, schools:metrics.schools, moments, events, vol };
+}
+
+/* ---------- districts and volunteer hours ----------
+   A district is the sum of its schools — the same sums as the district
+   subtotal rows on the Metrics tab. Volunteer hours attach by school name;
+   a district uses the sheet's own district row when there is one, so a
+   volunteer who serves two schools in a district is counted once. */
+const volFor=(map,name)=> map ? (map[normName(name)]||null) : null;
+function prepareData(){
+  const vol=DATA.vol||null;
+  (DATA.schools||[]).forEach(s=>{
+    const v=volFor(vol&&vol.schools, s.school);
+    s.volHours   = vol ? (v?v.hours:0) : null;
+    s.volunteers = vol ? (v&&v.volunteers!=null?v.volunteers:0) : null;
+  });
+  const map=new Map();
+  (DATA.schools||[]).forEach(s=>{
+    if(!s.district) return;
+    if(!map.has(s.district)) map.set(s.district,{district:s.district,schools:[]});
+    map.get(s.district).schools.push(s);
+  });
+  DATA.districts=[...map.values()].map(d=>{
+    METRIC_KEYS.forEach(k=>{
+      d[k]=d.schools.reduce((a,s)=>a+(s[k]||0),0);
+      const gs=d.schools.map(s=>s[k+"Goal"]).filter(g=>g!=null && !isNaN(g));
+      d[k+"Goal"]=gs.length ? gs.reduce((a,g)=>a+g,0) : null;
+    });
+    d.pct=(d.lessonsGoal && d.lessonsGoal>0) ? d.lessons/d.lessonsGoal : null;
+    if(vol){
+      const v=volFor(vol.districts, d.district);
+      d.volHours   = v ? v.hours : d.schools.reduce((a,s)=>a+(s.volHours||0),0);
+      d.volunteers = (v && v.volunteers!=null) ? v.volunteers : d.schools.reduce((a,s)=>a+(s.volunteers||0),0);
+    }else{ d.volHours=null; d.volunteers=null; }
+    return d;
+  });
 }
 
 /* ================= rendering ================= */
@@ -3201,6 +3361,7 @@ function gIcon(kind){
              <path d="M3.4 12.2H2M20.6 12.2H22" stroke="${c}" stroke-width="1.9" stroke-linecap="round"/>
              <path d="M9.4 7.6c0-1.7 1.5-1.8 1.5-3.4M14 7.6c0-1.7 1.5-1.8 1.5-3.4" stroke="${c}"
                    stroke-width="1.7" stroke-linecap="round" fill="none"/>`,
+    volunteers:`<path d="M12 20.4s-7.6-4.5-7.6-10a4.1 4.1 0 0 1 7.6-2.2 4.1 4.1 0 0 1 7.6 2.2c0 5.5-7.6 10-7.6 10z" fill="${c}"/>`,
     waste:`<rect x="5.4" y="4.6" width="13.2" height="16" rx="2" fill="${c}"/>
              <rect x="9" y="2.4" width="6" height="3.4" rx="1.2" fill="${c}"/>
              <path d="M8.6 10h6.8M8.6 13.4h6.8M8.6 16.8h4.2" stroke="#ffffff" stroke-width="1.5" stroke-linecap="round"/>`
@@ -3377,6 +3538,44 @@ function renderCommunity(){
   animateGoals(host);
 }
 
+/* The volunteer hours card: total hours, then each district's share of
+   them on the same ruled scale the lunch-scraps card uses. */
+function scaleBar(w,label){
+  let ticks=""; for(let i=0;i<10;i++) ticks+="<span></span>";
+  return `<div class="scale" role="img" aria-label="${esc(label)}"><div class="sfill" data-w="${w}"></div><div class="sticks">${ticks}</div></div>`;
+}
+function renderVolunteers(){
+  const block=$("volBlock"), host=$("vol"); if(!block||!host) return;
+  const v=DATA.vol;
+  if(!v || v.total==null){ block.hidden=true; host.innerHTML=""; return; }
+  block.hidden=false;
+  const ds=(DATA.districts||[]).filter(d=>d.volHours>0).sort((a,b)=>b.volHours-a.volHours);
+  const bars = ds.length
+    ? `<div class="vbars">${ds.map(d=>`
+        <div class="vbar">
+          <div class="scale-marks"><span><a href="${esc(districtURL(d.district))}" data-district="${esc(d.district)}">${esc(d.district)}</a></span><span><b>${fmt(d.volHours)}</b> hrs</span></div>
+          ${scaleBar((v.total>0?clamp01(d.volHours/v.total)*100:0).toFixed(1), `${d.district}: ${fmt(d.volHours)} volunteer hours`)}
+        </div>`).join("")}</div>`
+    : `<div class="dial-side">Hours show up here as Garden Educator Assistants log their weeks in the garden.</div>`;
+  const nSchools=(DATA.schools||[]).filter(s=>s.volHours>0).length;
+  const people=v.volunteers;
+  host.innerHTML=`
+    <div class="gcard lead notarget">
+      <div class="gcard-top">
+        <div class="gcard-name">${gIcon("volunteers")}<b>Volunteer hours in the gardens</b></div>
+        <div class="gcard-val">${fmt(v.total)}<small>hours</small></div>
+      </div>
+      <div class="viz">${bars}</div>
+      <div class="gcard-foot">
+        <span class="goal">Garden Educator Assistants${nSchools?` · ${nSchools} school garden${nSchools===1?"":"s"}`:""} · share of hours by district</span>
+        ${people!=null?`<span class="pill">${fmt(people)} volunteer${people===1?"":"s"}</span>`:""}
+      </div>
+      <a class="gcard-link" href="${esc(CONFIG.volunteerURL)}" target="_blank" rel="noopener noreferrer">Learn more \u2197</a>
+    </div>`;
+  host.querySelectorAll("a[data-district]").forEach(a=>{ a.onclick=e=>{ e.preventDefault(); goToDistrict(a.dataset.district); }; });
+  animateGoals(host);
+}
+
 function programInfo(raw){
   const r=(raw||"").trim();
   if(!r || /^n\/?a$/i.test(r)) return {label:"Garden site", desc:"A One Cool Earth garden site."};
@@ -3385,8 +3584,8 @@ function programInfo(raw){
   return {label:r, desc:"A One Cool Earth garden program."};
 }
 
-function renderGauge(pct){
-  const g=$("gauge");
+function renderGauge(pct,id){
+  const g=$(id||"gauge");
   const has=pct!=null && !isNaN(pct);
   const shown=has?clamp01(pct):0;
   const R=58, C=2*Math.PI*R, off=C*(1-shown);
@@ -3404,15 +3603,8 @@ function renderGauge(pct){
   }));
 }
 
-function renderSchool(s){
-  $("profDistrict").textContent = s.district ? s.district+" · school garden" : "One Cool Earth · school garden";
-  $("profName").textContent = s.school;
-  const p=programInfo(s.program);
-  $("profProgTag").textContent = p.label;
-  $("profProgDesc").textContent = p.desc;
-
-  renderGauge(s.pct);
-
+/* the five metric cells, plus volunteer hours once the sheet provides them */
+function renderMini(id,o){
   const cells=[
     ["Lessons",   "lessons",  "lessonsGoal",   ""],
     ["Tastes",    "tastings", "tastingsGoal",  ""],
@@ -3420,11 +3612,32 @@ function renderSchool(s){
     ["Diverted",  "diverted", "divertedGoal",  "lb"],
     ["Compost",   "harvested","harvestedGoal", "lb"]
   ];
-  $("mini").innerHTML = cells.map(([label,k,gk,unit])=>{
-    const g=s[gk];
+  let html = cells.map(([label,k,gk,unit])=>{
+    const g=o[gk];
     const goalTxt=(g!=null&&g>0) ? `of ${fmt(g)}${unit?" "+unit:""} goal` : (unit||"—");
-    return `<div class="cell"><b>${fmt(s[k])}</b><span>${label}${unit?" ("+unit+")":""}</span><em>${goalTxt}</em></div>`;
+    return `<div class="cell"><b>${fmt(o[k])}</b><span>${label}${unit?" ("+unit+")":""}</span><em>${goalTxt}</em></div>`;
   }).join("");
+  const hasVol = o.volHours!=null;
+  if(hasVol){
+    const em = o.volunteers>0 ? `from ${fmt(o.volunteers)} volunteer${o.volunteers===1?"":"s"}` : "logged this season";
+    html += `<div class="cell"><b>${fmt(o.volHours)}</b><span>Volunteer hours</span><em>${em}</em></div>`;
+  }
+  const el=$(id); el.innerHTML=html; el.classList.toggle("six",hasVol);
+}
+
+function renderSchool(s){
+  const pd=$("profDistrict");
+  if(s.district){
+    pd.innerHTML=`<a href="${esc(districtURL(s.district))}">${esc(s.district)}</a> · school garden`;
+    pd.querySelector("a").onclick=e=>{ e.preventDefault(); goToDistrict(s.district); };
+  }else pd.textContent="One Cool Earth · school garden";
+  $("profName").textContent = s.school;
+  const p=programInfo(s.program);
+  $("profProgTag").textContent = p.label;
+  $("profProgDesc").textContent = p.desc;
+
+  renderGauge(s.pct);
+  renderMini("mini", s);
 
   $("badges").innerHTML = CONFIG.badges.map(b=>{
     const earned = !!b.test(s);
@@ -3444,18 +3657,35 @@ function renderSchool(s){
    choice back to the first school in the list. */
 let CURRENT_SCHOOL=null;
 
-function schoolFromURL(){
+let CURRENT_DISTRICT=null;
+
+function paramFromURL(k){
   try{
-    const want=new URLSearchParams(location.search).get("school");
+    const want=new URLSearchParams(location.search).get(k);
     return want ? want.trim().toLowerCase() : null;
   }catch(e){ return null; }
 }
-function shareURL(s){
+function schoolFromURL(){ return paramFromURL("school"); }
+function districtFromURL(){ return paramFromURL("district"); }
+// read once, before anything rewrites the address bar
+const URL_SCHOOL=schoolFromURL(), URL_DISTRICT=districtFromURL();
+
+function linkWith(params){
   try{
-    const u=new URL(location.href);
-    u.hash=""; u.searchParams.set("school", s.school);
+    const u=new URL(location.href); u.hash="";
+    u.searchParams.delete("school"); u.searchParams.delete("district");
+    for(const k in params) if(params[k]) u.searchParams.set(k,params[k]);
     return u.toString();
   }catch(e){ return location.href; }
+}
+function districtURL(name){ return linkWith({district:name}); }
+// keep the address bar shareable — it always names what's on screen
+function syncURL(){
+  let href=null;
+  if(current==="panelSchools"){ if(CURRENT_SCHOOL) href=linkWith({school:CURRENT_SCHOOL.school}); }
+  else if(current==="panelDistricts"){ if(CURRENT_DISTRICT) href=linkWith({district:CURRENT_DISTRICT.district}); }
+  else href=linkWith({});
+  if(href) try{ history.replaceState(null,"",href); }catch(e){ /* file:// etc. */ }
 }
 
 function selectSchool(s){
@@ -3463,8 +3693,7 @@ function selectSchool(s){
   CURRENT_SCHOOL=s;
   renderSchool(s);
   closeShareMenu();
-  // keep the address bar shareable too — copying the URL works without the button
-  try{ history.replaceState(null,"",shareURL(s)); }catch(e){ /* file:// etc. */ }
+  syncURL();
 }
 
 function buildSchoolMenu(){
@@ -3474,10 +3703,86 @@ function buildSchoolMenu(){
   sel.onchange=()=>selectSchool(DATA.schools[+sel.value]);
   if(!list.length) return;
   // hold the current pick, else honour ?school=, else the first alphabetically
-  const want=(CURRENT_SCHOOL && CURRENT_SCHOOL.school.toLowerCase()) || schoolFromURL();
+  const want=(CURRENT_SCHOOL && CURRENT_SCHOOL.school.toLowerCase()) || URL_SCHOOL;
   const start=(want && DATA.schools.find(s=>s.school.toLowerCase()===want)) || list[0];
   sel.value=DATA.schools.indexOf(start);
   selectSchool(start);
+}
+
+/* ---------- district pages ---------- */
+function programMix(d){
+  const n={};
+  d.schools.forEach(s=>{ const p=programInfo(s.program).label.replace(/\s*program$/i,""); n[p]=(n[p]||0)+1; });
+  const parts=Object.entries(n).sort((a,b)=>b[1]-a[1]).map(([p,c])=>`${c} ${p}`);
+  const list = parts.length>1 ? parts.slice(0,-1).join(", ")+" and "+parts[parts.length-1] : (parts[0]||"");
+  const many = d.schools.length>1;
+  const goal = d.lessonsGoal ? `, aiming for ${fmt(d.lessonsGoal)} garden lessons${many?" together":""} this season.` : ".";
+  return `${list} program${many?"s":""}${goal}`;
+}
+
+function renderDistrict(d){
+  const n=d.schools.length;
+  $("dprofEyebrow").textContent="School district · One Cool Earth";
+  $("dprofName").textContent=d.district;
+  $("dprofTag").textContent=`${n} school garden${n===1?"":"s"}`;
+  $("dprofDesc").textContent=programMix(d);
+  renderGauge(d.pct,"dgauge");
+  renderMini("dmini", d);
+
+  const host=$("dschools");
+  host.innerHTML=[...d.schools].sort((a,b)=>a.school.localeCompare(b.school)).map(s=>{
+    const has=s.lessonsGoal!=null && s.lessonsGoal>0;
+    const pct=has ? Math.round(s.lessons/s.lessonsGoal*100) : null;
+    const bits=[ has ? `${fmt(s.lessons)} of ${fmt(s.lessonsGoal)} lessons` : `${fmt(s.lessons)} lessons` ];
+    if(s.tastings>0) bits.push(`${fmt(s.tastings)} tastes`);
+    if(s.volHours>0) bits.push(`${fmt(s.volHours)} volunteer hrs`);
+    return `<div class="dschool">
+      <div class="dschool-top"><a href="${esc(shareURL(s))}" data-school="${esc(s.school)}">${esc(s.school)}</a><span>${esc(programInfo(s.program).label)}${has?" · "+pct+"%":""}</span></div>
+      ${scaleBar(has?(clamp01(s.lessons/s.lessonsGoal)*100).toFixed(1):"0", has?`${s.school}: ${pct} percent of its lesson goal`:`${s.school}: ${fmt(s.lessons)} lessons`)}
+      <div class="dschool-sub">${bits.join(" · ")}</div>
+    </div>`;
+  }).join("");
+  host.querySelectorAll("a[data-school]").forEach(a=>{ a.onclick=e=>{ e.preventDefault(); goToSchool(a.dataset.school); }; });
+  animateGoals(host);
+
+  $("dprofDonate").innerHTML =
+      `<div class="donate-copy"><b>Support the ${esc(d.district)} school gardens</b>`
+    + `<span>Your gift keeps Garden Educators in these beds all season long.</span></div>`
+    + `<a class="donate-btn" href="${esc(CONFIG.donateURL)}" target="_blank" rel="noopener noreferrer">Donate to One Cool Earth \u2197</a>`;
+}
+
+function selectDistrict(d){
+  if(!d) return;
+  CURRENT_DISTRICT=d;
+  renderDistrict(d);
+  closeShareMenu();
+  syncURL();
+}
+
+function buildDistrictMenu(){
+  const sel=$("district"); if(!sel) return;
+  const all=DATA.districts||[];
+  const list=[...all].sort((a,b)=>a.district.localeCompare(b.district));
+  sel.innerHTML=list.map(d=>`<option value="${all.indexOf(d)}">${esc(d.district)} — ${d.schools.length} school${d.schools.length===1?"":"s"}</option>`).join("");
+  sel.onchange=()=>selectDistrict(all[+sel.value]);
+  if(!list.length) return;
+  const want=(CURRENT_DISTRICT && CURRENT_DISTRICT.district.toLowerCase()) || URL_DISTRICT;
+  const start=(want && all.find(d=>d.district.toLowerCase()===want)) || list[0];
+  sel.value=all.indexOf(start);
+  selectDistrict(start);
+}
+
+/* jump between a district and its schools, keeping the tabs in view */
+function toTabs(){ const t=document.querySelector(".tabs"); if(t && t.scrollIntoView) t.scrollIntoView({block:"start",behavior:"smooth"}); }
+function goToSchool(name){
+  const s=(DATA.schools||[]).find(x=>x.school===name); if(!s) return;
+  const sel=$("school"); if(sel) sel.value=DATA.schools.indexOf(s);
+  selectSchool(s); showPanel("panelSchools",true); toTabs();
+}
+function goToDistrict(name){
+  const all=DATA.districts||[], d=all.find(x=>x.district===name); if(!d) return;
+  const sel=$("district"); if(sel) sel.value=all.indexOf(d);
+  selectDistrict(d); showPanel("panelDistricts",true); toTabs();
 }
 
 /* ---------- featured moments ---------- */
@@ -3580,9 +3885,22 @@ function schoolShareText(s){
   if(s.tastings>0) bits.push(`${fmt(s.tastings)} taste tests`);
   if(s.produce>0)  bits.push(`${fmt(s.produce)} lb of produce grown`);
   if(s.diverted>0) bits.push(`${fmt(s.diverted)} lb of lunch scraps kept out of landfill`);
+  if(s.volHours>0) bits.push(`${fmt(s.volHours)} volunteer hours`);
   const season=DATA.season ? DATA.season+" season" : "this season";
   const body=bits.length ? bits.join(" · ") : "the season is just getting started";
   return `🌱 ${s.school} school garden, ${season}: ${body}. One Cool Earth school garden education in San Luis Obispo County.`;
+}
+function districtShareText(d){
+  const bits=[];
+  if(d.lessons>0)  bits.push(`${fmt(d.lessons)} garden lessons`);
+  if(d.tastings>0) bits.push(`${fmt(d.tastings)} taste tests`);
+  if(d.produce>0)  bits.push(`${fmt(d.produce)} lb of produce grown`);
+  if(d.diverted>0) bits.push(`${fmt(d.diverted)} lb of lunch scraps kept out of landfill`);
+  if(d.volHours>0) bits.push(`${fmt(d.volHours)} volunteer hours`);
+  const n=d.schools.length;
+  const season=DATA.season ? DATA.season+" season" : "this season";
+  const body=bits.length ? bits.join(" · ") : "the season is just getting started";
+  return `🌱 ${d.district} school gardens (${n} school${n===1?"":"s"}), ${season}: ${body}. One Cool Earth school garden education in San Luis Obispo County.`;
 }
 function seasonShareText(){
   const t=DATA.totals||{}, ev=DATA.events||{}, bits=[];
@@ -3591,6 +3909,7 @@ function seasonShareText(){
   if(t.produce>0)  bits.push(`${fmt(t.produce)} lb of produce grown`);
   if(t.diverted>0) bits.push(`${fmt(t.diverted)} lb of lunch scraps kept out of landfill`);
   if(ev.workdays>0) bits.push(`${fmt(ev.workdays)} community workdays`);
+  if(DATA.vol && DATA.vol.total>0) bits.push(`${fmt(DATA.vol.total)} volunteer hours`);
   const n=(DATA.schools||[]).length;
   const where=n ? `${n} school gardens` : "our school gardens";
   const season=DATA.season ? DATA.season+" season" : "this season";
@@ -3598,14 +3917,8 @@ function seasonShareText(){
   return `🌱 Across ${where} in San Luis Obispo County, ${season}: ${body}. One Cool Earth school garden education.`;
 }
 
-function shareURL(s){
-  try{ const u=new URL(location.href); u.hash=""; u.searchParams.set("school",s.school); return u.toString(); }
-  catch(e){ return location.href; }
-}
-function baseURL(){
-  try{ const u=new URL(location.href); u.hash=""; u.searchParams.delete("school"); return u.toString(); }
-  catch(e){ return location.href; }
-}
+function shareURL(s){ return linkWith({school:s.school}); }
+function baseURL(){ return linkWith({}); }
 
 /* A context knows everything the menu needs. `capture` hands back the node
    to photograph plus an optional tidy-up, so the season card can be built
@@ -3620,6 +3933,18 @@ function ctxSchool(){
     newsName:slug(s.school)+"_garden_newsletter.html",
     news:()=>schoolNewsletter(s),
     capture:()=>({node:$("profile"), logo:true})
+  };
+}
+function ctxDistrict(){
+  const d=CURRENT_DISTRICT; if(!d) return null;
+  return {
+    title:`${d.district} school gardens · One Cool Earth`,
+    text:districtShareText(d), url:districtURL(d.district),
+    imgName:slug(d.district)+"_district_gardens.png",
+    pdfName:slug(d.district)+"_district_impact.pdf",
+    newsName:slug(d.district)+"_district_newsletter.html",
+    news:()=>districtNewsletter(d),
+    capture:()=>({node:$("dprofile"), logo:true})
   };
 }
 function ctxSeason(){
@@ -3905,7 +4230,8 @@ function seasonNewsletter(){
     {emoji:"\uD83C\uDF31", label:"Finished compost",       value:t.harvested,    unit:"lb", goal:g.harvested},
     {emoji:"\uD83C\uDF3B", label:"Garden workdays",        value:ev.workdays,    unit:"",   goal:eg.workdays},
     {emoji:"\uD83C\uDF73", label:"Family cook nights",     value:ev.cookNights,  unit:"",   goal:eg.cookNights},
-    {emoji:"\uD83D\uDDD1\uFE0F", label:"School waste audits", value:ev.wasteAudits, unit:"", goal:eg.wasteAudits}
+    {emoji:"\uD83D\uDDD1\uFE0F", label:"School waste audits", value:ev.wasteAudits, unit:"", goal:eg.wasteAudits},
+    {emoji:"\uD83D\uDE4C", label:"Volunteer hours",        value:(DATA.vol && DATA.vol.total>0) ? DATA.vol.total : null, unit:"", goal:null}
   ];
   const title=(season?season+" ":"")+"Garden Season, so far";
   const sub=(n?n+" school gardens":"School gardens")+" across San Luis Obispo County";
@@ -3919,11 +4245,27 @@ function schoolNewsletter(s){
     {emoji:"\uD83E\uDD55", label:"Taste tests",           value:has(s.tastings),  unit:"",   goal:s.tastingsGoal},
     {emoji:"\uD83C\uDF45", label:"Produce grown",         value:has(s.produce),   unit:"lb", goal:s.produceGoal},
     {emoji:"\u267B\uFE0F", label:"Lunch scraps diverted", value:has(s.diverted),  unit:"lb", goal:s.divertedGoal},
-    {emoji:"\uD83C\uDF31", label:"Finished compost",      value:has(s.harvested), unit:"lb", goal:s.harvestedGoal}
+    {emoji:"\uD83C\uDF31", label:"Finished compost",      value:has(s.harvested), unit:"lb", goal:s.harvestedGoal},
+    {emoji:"\uD83D\uDE4C", label:"Volunteer hours",       value:has(s.volHours),  unit:"",   goal:null}
   ];
   const season=DATA.season?`${DATA.season} garden season`:"Garden season";
   const sub=(s.district?s.district+" \u00b7 ":"")+season;
   return newsletterBlock(`${s.school} School Garden`,sub,hero,rows,shareURL(s));
+}
+
+function districtNewsletter(d){
+  const has=v=>(v&&v>0)?v:null;
+  const hero={emoji:"\uD83D\uDCD6", label:"Garden lessons taught", value:has(d.lessons), unit:"", goal:d.lessonsGoal};
+  const rows=[
+    {emoji:"\uD83E\uDD55", label:"Taste tests",           value:has(d.tastings),  unit:"",   goal:d.tastingsGoal},
+    {emoji:"\uD83C\uDF45", label:"Produce grown",         value:has(d.produce),   unit:"lb", goal:d.produceGoal},
+    {emoji:"\u267B\uFE0F", label:"Lunch scraps diverted", value:has(d.diverted),  unit:"lb", goal:d.divertedGoal},
+    {emoji:"\uD83C\uDF31", label:"Finished compost",      value:has(d.harvested), unit:"lb", goal:d.harvestedGoal},
+    {emoji:"\uD83D\uDE4C", label:"Volunteer hours",       value:has(d.volHours),  unit:"",   goal:null}
+  ];
+  const n=d.schools.length;
+  const season=DATA.season?`${DATA.season} garden season`:"Garden season";
+  return newsletterBlock(`${d.district} School Gardens`,`${n} school garden${n===1?"":"s"} \u00b7 ${season}`,hero,rows,districtURL(d.district));
 }
 
 function downloadNewsletter(ctx){
@@ -3994,7 +4336,8 @@ function shareEsc(e){
 
 const SHARE_UI=[
   {btn:"shareBtn",       menu:"shareMenu",       ctx:ctxSchool},
-  {btn:"shareBtnSeason", menu:"shareMenuSeason", ctx:ctxSeason}
+  {btn:"shareBtnSeason", menu:"shareMenuSeason", ctx:ctxSeason},
+  {btn:"shareBtnDistrict", menu:"shareMenuDistrict", ctx:ctxDistrict}
 ];
 function initShare(){
   SHARE_UI.forEach(u=>{
@@ -4012,8 +4355,8 @@ function initShare(){
 /* ---------- section switcher ----------
    `current` lives outside boot(), so a live refresh mid-session doesn't
    yank the reader back to the default panel. */
-const PANELS=[{tab:"tabGoals",panel:"panelGoals"},{tab:"tabSchools",panel:"panelSchools"}];
-let current = schoolFromURL() ? "panelSchools" : "panelGoals";
+const PANELS=[{tab:"tabGoals",panel:"panelGoals"},{tab:"tabSchools",panel:"panelSchools"},{tab:"tabDistricts",panel:"panelDistricts"}];
+let current = URL_DISTRICT ? "panelDistricts" : (URL_SCHOOL ? "panelSchools" : "panelGoals");
 
 function showPanel(id,replay){
   current=id;
@@ -4023,7 +4366,9 @@ function showPanel(id,replay){
     if(s) s.hidden = !on;
   });
   // the fills only animate on render, so replay them when the panel comes back
-  if(replay && id==="panelGoals"){ renderGoals(); renderCommunity(); }
+  if(replay && id==="panelGoals"){ renderGoals(); renderCommunity(); renderVolunteers(); }
+  if(replay && id==="panelDistricts" && CURRENT_DISTRICT) renderDistrict(CURRENT_DISTRICT);
+  syncURL();
 }
 
 function initTabs(){
@@ -4042,8 +4387,9 @@ function initTabs(){
 
 function boot(){
   initShare();
+  prepareData();
   if(DATA.season) $("seasonTag").textContent=DATA.season+" Garden Season";
-  renderGoals(); renderCommunity(); buildSchoolMenu(); initMoments(); initTabs();
+  renderGoals(); renderCommunity(); renderVolunteers(); buildSchoolMenu(); buildDistrictMenu(); initMoments(); initTabs();
 }
 
 /* ---------- start: snapshot instantly, then try live ---------- */
@@ -4051,7 +4397,7 @@ function boot(){
   DATA={ ...SNAPSHOT, schools:shownSchools(SNAPSHOT.schools) }; boot(); setStatus("snap"); fillFieldPhotos();
   try{
     const live=await loadLive();
-    DATA={ season:SNAPSHOT.season, goals:live.goals, totals:live.totals, schools:shownSchools(live.schools), moments:live.moments, events:live.events };
+    DATA={ season:SNAPSHOT.season, goals:live.goals, totals:live.totals, schools:shownSchools(live.schools), moments:live.moments, events:live.events, vol:live.vol };
     // backfill anything missing from the snapshot so nothing renders blank
     for(const k in SNAPSHOT.totals){ if(DATA.totals[k]==null) DATA.totals[k]=SNAPSHOT.totals[k]; }
     for(const k in SNAPSHOT.goals){ if(DATA.goals[k]==null) DATA.goals[k]=SNAPSHOT.goals[k]; }
